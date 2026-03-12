@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Search{% endblock %}
+
+{% block body %}
+<h3 class="display-6 text-center">LangChain Demo with OpenAI</h3>
+<br/><br/>
+
+<textarea id="query" class="form-control" rows="4" placeholder="Enter your query..."></textarea>
+<br>
+<button id="searchBtn" class="btn btn-primary btn-lg" onclick="ask()">Search</button>
+<br><br>
+<div id="status" style="font-weight: bold; margin-bottom: 12px;"></div>
+<pre id="result" class="completion" style="white-space: pre-wrap;"></pre>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function ask() {
+    const queryEl = document.getElementById("query");
+    const statusEl = document.getElementById("status");
+    const resultEl = document.getElementById("result");
+    const buttonEl = document.getElementById("searchBtn");
+    const query = queryEl.value.trim();
+
+    if (!query) {
+        statusEl.textContent = "Enter a question.";
+        return;
+    }
+
+    statusEl.textContent = "starting...";
+    resultEl.textContent = "";
+    buttonEl.disabled = true;
+    buttonEl.innerText = "Searching...";
+
+    const source = new EventSource("/stream?query=" + encodeURIComponent(query));
+
+    source.addEventListener("status", (e) => {
+        statusEl.innerHTML = e.data + '<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>';
+    });
+    source.addEventListener("token", (e) => {
+        resultEl.textContent += e.data;
+    });
+    source.addEventListener("done", () => {
+        statusEl.textContent = "answer ready";
+        buttonEl.disabled = false;
+        buttonEl.innerText = "Search";
+        source.close();
+    });
+    source.addEventListener("error", () => {
+        statusEl.textContent = "connection closed";
+        buttonEl.disabled = false;
+        buttonEl.innerText = "Search";
+        source.close();
+    });
+}
+</script>
+{% endblock %}
